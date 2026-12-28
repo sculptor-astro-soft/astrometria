@@ -33,7 +33,7 @@ WARN    += $(SAS_CPPFLAGS)
 LIBS    += $(SAS_LIBS)
 
 # Languages: the text in the sources is Spanish; po/<lang>.po translates it (see po/README)
-LINGUAS = en fr pt
+LINGUAS = es en fr pt
 MO      = $(LINGUAS:%=locale/%/LC_MESSAGES/astrometria.mo)
 
 # core/: Sculptor Astro Core (github.com/sculptor-astro-soft/sculptor-astro-core), a git subtree shared with
@@ -87,7 +87,7 @@ pot:
 	xgettext --from-code=UTF-8 -k_ -kN_ -kg_dngettext:2,3 -kC_:1c,2 --add-comments=TRANSLATORS: --package-name=Astrometria \
 	  --msgid-bugs-address=https://github.com/sculptor-astro-soft/astrometria/issues -o po/astrometria.pot core/*.c src/*.c
 update-po: pot
-	for l in $(LINGUAS); do msgmerge -q --backup=none -U po/$$l.po po/astrometria.pot; msgattrib --no-obsolete -o po/$$l.po po/$$l.po; done
+	for l in $(filter-out es,$(LINGUAS)); do msgmerge -q --backup=none -U po/$$l.po po/astrometria.pot; msgattrib --no-obsolete -o po/$$l.po po/$$l.po; done
 
 # the tests use only the core: no GTK and no display needed
 core/tests/core_test: core/tests/core_test.c $(CORE)

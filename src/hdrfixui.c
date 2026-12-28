@@ -32,8 +32,15 @@ static void update_summary(Dlg *d) {
     int on, total, notes;
     count(d, &on, &total, &notes, NULL);
     char t[300];
-    if (!total) g_snprintf(t, sizeof t, _("<b>Nada que agregar ni corregir</b> en %d imágenes."), d->n);
-    else g_snprintf(t, sizeof t, _("<b>%d de %d cambios tildados</b> en %d imágenes; %d avisos para revisar a mano."), on, total, d->n, notes);
+    if (!total) g_snprintf(t, sizeof t, ngettext("<b>Nada que agregar ni corregir</b> en %d imagen.",
+                                                 "<b>Nada que agregar ni corregir</b> en %d imágenes.", d->n), d->n);
+    else {
+        char a[120], b[80], c[100];
+        g_snprintf(a, sizeof a, ngettext("<b>%d de %d cambio tildado</b>", "<b>%d de %d cambios tildados</b>", total), on, total);
+        g_snprintf(b, sizeof b, ngettext(" en %d imagen", " en %d imágenes", d->n), d->n);
+        g_snprintf(c, sizeof c, ngettext("; %d aviso para revisar a mano.", "; %d avisos para revisar a mano.", notes), notes);
+        g_snprintf(t, sizeof t, "%s%s%s", a, b, c);
+    }
     gtk_label_set_markup(GTK_LABEL(d->summary), t);
     gtk_widget_set_sensitive(d->ok, on > 0);
 }

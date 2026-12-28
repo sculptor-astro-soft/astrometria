@@ -6,7 +6,9 @@ word needs a context, ngettext for plurals). Each po/<lang>.po translates it:
 
   en  English      fr  Français      pt  Português
 
-Spanish needs no file. The language is the system's when it is one of these four, English
+Spanish needs no translation, but po/es.po (only a header) is installed anyway: without a
+catalog for the system's language, GLib leaves GTK's own texts (Close, Cancel, the file
+chooser) in English. The language is the system's when it is one of these four, English
 otherwise; Preferences → Idioma overrides it for all the Sculptor Astro Soft apps.
 
 After changing text in the sources:
