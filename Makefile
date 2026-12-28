@@ -22,6 +22,11 @@ endif
 GTKFLAGS = $(shell pkg-config --cflags gtk+-2.0) -DGLIB_DISABLE_DEPRECATION_WARNINGS
 LIBS     = $(shell pkg-config --libs gtk+-2.0) -lm
 
+# make ORBITS=1: con la determinación de órbitas (fuera de la alfa; ver src/version.h). Después de cambiarlo,
+# make clean.
+ORBITS  ?= 0
+WARN    += -DAG_ORBITS=$(ORBITS)
+
 # FreeBSD y los otros BSD: gettext está en los paquetes (LOCALBASE), no en el sistema
 include tools/sas-bsd.mk
 WARN    += $(SAS_CPPFLAGS)

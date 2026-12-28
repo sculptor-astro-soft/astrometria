@@ -4131,7 +4131,8 @@ static void act_ast_catalog(GtkAction *a, gpointer p) {
     gtk_box_pack_start(GTK_BOX(obb), orem, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(ob), obb, FALSE, FALSE, 0);
     gtk_container_add(GTK_CONTAINER(fr), ob);
-    gtk_box_pack_start(GTK_BOX(box), fr, TRUE, TRUE, 0);
+    if (AG_ORBITS) gtk_box_pack_start(GTK_BOX(box), fr, TRUE, TRUE, 0);
+    else g_object_ref_sink(fr);           /* sin órbitas propias en la alfa: no se muestra */
     GtkWidget *note = gtk_label_new(_("Las órbitas se convierten una vez a un archivo propio que se recorre en menos de un segundo. Para "
                                       "imágenes de años antes de la época de los elementos, cada asteroide cercano se integra con los "
                                       "planetas, así que tarda más."));
@@ -4236,10 +4237,15 @@ static void act_identify(GtkAction *a, gpointer p) {
     }
     gtk_tree_view_expand_all(GTK_TREE_VIEW(tv));
     gtk_box_pack_start(GTK_BOX(box), scrolled(tv), TRUE, TRUE, 0);
-    GtkWidget *note = gtk_label_new(_("Para cada objeto medido se comparan la posición prevista de los asteroides conocidos (y de las órbitas "
-                                      "propias) en la hora de cada medición, la velocidad y la dirección del movimiento y el brillo. "
-                                      "«Coincide» quiere decir que todo cae dentro de los errores; «posible», cerca. Elegí un asteroide y "
-                                      "«Usar esa designación» para reportarlo con su número o su designación provisoria."));
+    GtkWidget *note = gtk_label_new(AG_ORBITS
+        ? _("Para cada objeto medido se comparan la posición prevista de los asteroides conocidos (y de las órbitas "
+            "propias) en la hora de cada medición, la velocidad y la dirección del movimiento y el brillo. "
+            "«Coincide» quiere decir que todo cae dentro de los errores; «posible», cerca. Elegí un asteroide y "
+            "«Usar esa designación» para reportarlo con su número o su designación provisoria.")
+        : _("Para cada objeto medido se comparan la posición prevista de los asteroides conocidos en la hora de cada "
+            "medición, la velocidad y la dirección del movimiento y el brillo. «Coincide» quiere decir que todo cae "
+            "dentro de los errores; «posible», cerca. Elegí un asteroide y «Usar esa designación» para reportarlo con "
+            "su número o su designación provisoria."));
     gtk_label_set_line_wrap(GTK_LABEL(note), TRUE);
     gtk_widget_set_size_request(note, 860, -1);
     gtk_misc_set_alignment(GTK_MISC(note), 0, 0.5);
@@ -4676,10 +4682,13 @@ static void act_keys(GtkAction *a, gpointer d) {
         { "M", N_("Medir: clic sobre el objeto en cada imagen") }, { N_("Mayús+clic"), N_("Medir sin activar el modo") },
         { "F", N_("Seguir el objeto marcado en las demás imágenes de la serie") },
         { "T", N_("Astrometría sobre la traza: arrastrar del comienzo al final de la traza") },
-        { "K", N_("Mostrar los asteroides conocidos del campo y las órbitas propias") },
+        { "K", AG_ORBITS ? N_("Mostrar los asteroides conocidos del campo y las órbitas propias") : N_("Mostrar los asteroides conocidos del campo") },
         { "I", N_("Identificar los objetos medidos con los asteroides conocidos") },
         { "J", N_("Pedir a JPL la covarianza del asteroide elegido (su elipse de incertidumbre)") },
-        { "Ctrl+M", N_("Reporte al MPC") }, { "Ctrl+B", N_("Órbita (Väisälä o mínimos cuadrados) y efemérides") },
+        { "Ctrl+M", N_("Reporte al MPC") },
+#if AG_ORBITS
+        { "Ctrl+B", N_("Órbita (Väisälä o mínimos cuadrados) y efemérides") },
+#endif
         { N_("+ / −, rueda"), N_("Acercar / alejar") }, { "0", N_("Imagen completa") }, { "1", N_("Escala 1:1") },
         { N_("Flechas, arrastrar"), N_("Mover la imagen") },
         { "H", N_("Niveles automáticos") }, { "X", N_("Espejo este-oeste") }, { "Y", N_("Invertir arriba-abajo (fila 1 arriba)") },
@@ -4710,9 +4719,15 @@ static void act_keys(GtkAction *a, gpointer d) {
 static void act_about(GtkAction *a, gpointer d) {
     (void)a; (void)d;
     const AboutText t = { "astrometria", "Astrometria", AG_VERSION,
+#if AG_ORBITS
         "Astrometry of small Solar System bodies, plate solving and preliminary orbits",
         _("Astrometría de imágenes CCD, solución de placa, reportes al Minor Planet Center y órbitas "
                  "preliminares de asteroides y cometas.") };
+#else
+        "Astrometry of small Solar System bodies, plate solving and MPC reports",
+        _("Astrometría de imágenes CCD, solución de placa, asteroides conocidos en el campo y reportes al "
+                 "Minor Planet Center.") };
+#endif
     about_show(GTK_WINDOW(A.win), &t, NULL, NULL, NULL);
 }
 
@@ -5945,6 +5960,14 @@ static void build_window(void) {
     gtk_action_set_short_label(gtk_action_group_get_action(A.actions, "Measure"), _("Medir"));
     gtk_action_set_short_label(gtk_action_group_get_action(A.actions, "Report"), _("Reporte"));
     gtk_action_set_short_label(gtk_action_group_get_action(A.actions, "Orbit"), _("Órbita"));
+    if (!AG_ORBITS) {               /* la determinación de órbitas queda para más adelante (ver version.h) */
+        static const char *const off[] = { "Orbit", "LoadOrbit" };
+        for (int k = 0; k < 2; k++) {
+            GtkAction *x = gtk_action_group_get_action(A.actions, off[k]);
+            gtk_action_set_visible(x, FALSE);
+            gtk_action_set_sensitive(x, FALSE);
+        }
+    }
     gtk_action_set_short_label(gtk_action_group_get_action(A.actions, "ShowAst"), _("Asteroides"));
     gtk_action_set_short_label(gtk_action_group_get_action(A.actions, "Identify"), _("Identificar"));
     gtk_action_set_short_label(gtk_action_group_get_action(A.actions, "Prev"), _("Anterior"));
@@ -6140,7 +6163,7 @@ int main(int argc, char **argv) {
     int nimg = 0;
     for (int i = 1; i < argc; i++) {
         const char *x = strrchr(argv[i], '.');
-        if (x && (!g_ascii_strcasecmp(x, ".txt") || !g_ascii_strcasecmp(x, ".psv") || !g_ascii_strcasecmp(x, ".obs")))
+        if (AG_ORBITS && x && (!g_ascii_strcasecmp(x, ".txt") || !g_ascii_strcasecmp(x, ".psv") || !g_ascii_strcasecmp(x, ".obs")))
             g_ptr_array_add(A.orb_files, g_strdup(argv[i]));
         else argv[1 + nimg++] = argv[i];
     }
@@ -6153,7 +6176,7 @@ int main(int argc, char **argv) {
             if (A.astdb_ok) mpcorb_open_unc(&A.astdb, config_unc_path(), err, sizeof err);
         }
         A.ast_sel = -1;
-        own_load_saved();
+        if (AG_ORBITS) own_load_saved();
         g_timeout_add(1200, ast_startup_check, NULL);
     }
     gtk_widget_grab_focus(A.canvas);
