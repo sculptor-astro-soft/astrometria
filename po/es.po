@@ -1,0 +1,15 @@
+# Castellano: el texto de los fuentes ya está en castellano, así que este catálogo va vacío a propósito.
+# Hace falta igual: GLib solo traduce los textos propios de GTK (los botones Cerrar, Cancelar, Abrir…, los
+# diálogos de archivos) si el programa tiene un catálogo para el idioma del sistema; sin él salen en inglés.
+msgid ""
+msgstr ""
+"Project-Id-Version: astrometria\n"
+"Report-Msgid-Bugs-To: https://github.com/sculptor-astro-soft/astrometria/issues\n"
+"PO-Revision-Date: 2026-12-28 12:00-0300\n"
+"Last-Translator: Sculptor Astro Soft\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"

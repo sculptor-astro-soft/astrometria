@@ -22,13 +22,25 @@ endif
 GTKFLAGS = $(shell pkg-config --cflags gtk+-2.0) -DGLIB_DISABLE_DEPRECATION_WARNINGS
 LIBS     = $(shell pkg-config --libs gtk+-2.0) -lm
 
+# Fuera de la alfa (ver src/version.h): make ORBITS=1 (determinación de órbitas), TRACK=1 (seguir el objeto y
+# astrometría sobre la traza), JPL=1 (covarianza de JPL), o FULL=1 para todo. Después de cambiarlo, make clean.
+ifeq ($(FULL),1)
+ORBITS  = 1
+TRACK   = 1
+JPL     = 1
+endif
+ORBITS  ?= 0
+TRACK   ?= 0
+JPL     ?= 0
+WARN    += -DAG_ORBITS=$(ORBITS) -DAG_TRACK=$(TRACK) -DAG_JPL=$(JPL)
+
 # FreeBSD y los otros BSD: gettext está en los paquetes (LOCALBASE), no en el sistema
 include tools/sas-bsd.mk
 WARN    += $(SAS_CPPFLAGS)
 LIBS    += $(SAS_LIBS)
 
 # Languages: the text in the sources is Spanish; po/<lang>.po translates it (see po/README)
-LINGUAS = en fr pt
+LINGUAS = es en fr pt
 MO      = $(LINGUAS:%=locale/%/LC_MESSAGES/astrometria.mo)
 
 # core/: Sculptor Astro Core (github.com/sculptor-astro-soft/sculptor-astro-core), a git subtree shared with
@@ -82,7 +94,7 @@ pot:
 	xgettext --from-code=UTF-8 -k_ -kN_ -kg_dngettext:2,3 -kC_:1c,2 --add-comments=TRANSLATORS: --package-name=Astrometria \
 	  --msgid-bugs-address=https://github.com/sculptor-astro-soft/astrometria/issues -o po/astrometria.pot core/*.c src/*.c
 update-po: pot
-	for l in $(LINGUAS); do msgmerge -q --backup=none -U po/$$l.po po/astrometria.pot; msgattrib --no-obsolete -o po/$$l.po po/$$l.po; done
+	for l in $(filter-out es,$(LINGUAS)); do msgmerge -q --backup=none -U po/$$l.po po/astrometria.pot; msgattrib --no-obsolete -o po/$$l.po po/$$l.po; done
 
 # the tests use only the core: no GTK and no display needed
 core/tests/core_test: core/tests/core_test.c $(CORE)

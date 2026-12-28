@@ -21,6 +21,7 @@
 #include <string.h>
 
 static void usage(FILE *o) {
+#if AG_ORBITS
     fprintf(o,
         _("Astrometria %s — astrometría de imágenes CCD. Sculptor Astro Soft, GPL v3.\n\n"
         "Uso:\n"
@@ -66,6 +67,46 @@ static void usage(FILE *o) {
         "  --obscodes      vuelve a bajar del MPC la lista de códigos de observatorio\n"
         "  --out ARCHIVO   escribe el informe en un archivo\n\n"
         "  --version, --help\n"), AG_VERSION);
+#else
+    /* la alfa, sin la determinación de órbitas ni la covarianza de JPL (ver version.h) */
+    fprintf(o,
+        _("Astrometria %s — astrometría de imágenes CCD. Sculptor Astro Soft, GPL v3.\n\n"
+        "Uso:\n"
+        "  astrometria [IMAGEN.fits ...]          abre la ventana con esas imágenes\n"
+        "  astrometria --info IMAGEN.fits ...     datos de cada imagen (sin ventana)\n"
+        "  astrometria --detect IMAGEN.fits ...   detecta y mide las estrellas (sin ventana)\n"
+        "  astrometria --solve IMAGEN.fits ...    reduce la placa contra el catálogo (sin ventana)\n"
+        "  astrometria --import-cfg ARCHIVO.cfg   toma la configuración de Astrometrica\n"
+        "  astrometria --fix-header IMAGEN.fits ...  lista lo que se puede completar o corregir en la cabecera\n"
+        "  astrometria --asteroids IMAGEN.fits ...   los asteroides conocidos en el campo de cada imagen (hace falta WCS)\n"
+        "  astrometria --update-asteroids          descarga y prepara las órbitas de los asteroides (MPCORB del MPC)\n\n"
+        "Opciones de --asteroids: --mag M (magnitud límite V, 19 por omisión),\n"
+        "  --ellipses (las elipses de incertidumbre: U y CEU), --sigma 1|3.\n"
+        "Opciones de --update-asteroids: --source mpcorb|nea|astorb, --file F (un archivo ya descargado, también .gz),\n"
+        "  --uncertainties (de ese archivo se guardan solo las incertidumbres, para las elipses de la otra fuente).\n\n"
+        "Opciones de --fix-header (el sitio, el observador y el equipo salen de la configuración):\n"
+        "  --apply         escribe los cambios en las cabeceras (los píxeles no se tocan)\n"
+        "  --backup        antes guarda una copia de cada archivo (.bak)\n"
+        "  --only K1,K2    solo esas palabras clave (\"AIRMASS,JD-HELIO\")\n\n"
+        "Opciones de --detect:\n"
+        "  --sigma K       umbral en sigmas del fondo (5)\n"
+        "  --minpix N      píxeles conectados mínimos (5)\n"
+        "  --moments       centroide por momentos en lugar de ajuste gaussiano\n"
+        "  --gain G        ganancia en e-/ADU si la cabecera no la trae (1)\n"
+        "  --csv ARCHIVO   tabla CSV (\"-\" = salida estándar); con varias imágenes se agrega .N\n"
+        "  --mid           DATE-OBS es la mitad de la exposición (por defecto, el comienzo)\n\n"
+        "Opciones de --solve (lo demás sale de ~/.config/astrometria/astrometria.ini):\n"
+        "  --order N       orden del ajuste de placa: 1, 2 o 3\n"
+        "  --uast DIR      catálogo: paquetes Gaia de Uranographia en DIR\n"
+        "  --catalog F     catálogo: tabla CSV/TSV con AR y Dec en grados y magnitud\n"
+        "  --center \"AR DEC\"  centro aproximado si la cabecera no lo trae (\"09 58 53 +28 21 35\")\n"
+        "  --refs          lista las estrellas de referencia con sus residuos\n"
+        "  --log ARCHIVO   agrega la reducción al registro (como el .log de Astrometrica)\n"
+        "  --wcs           guarda la placa como WCS (TAN-SIP) en la cabecera de cada imagen (si ya traía un WCS, se\n"
+        "                  actualiza siempre)\n"
+        "  --uncalibrated  reduce también las imágenes sin calibrar (mejor calibrarlas antes con Photometria)\n\n"
+        "  --version, --help\n"), AG_VERSION);
+#endif
 }
 
 static void info(const Frame *f) {
@@ -298,9 +339,12 @@ static int cli_asteroids(int argc, char **argv, const Config *cfg) {
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--mag") && i + 1 < argc) mag = atof(argv[++i]);
         else if (!strcmp(argv[i], "--ellipses")) ell = 1;
-        else if (!strcmp(argv[i], "--jpl")) ell = jpl = 1;
+        else if (!strcmp(argv[i], "--jpl")) {
+            if (!AG_JPL) { fprintf(stderr, "%s", _("astrometria: la covarianza de JPL (--jpl) no está en esta versión\n")); return 2; }
+            ell = jpl = 1;
+        }
         else if (!strcmp(argv[i], "--sigma") && i + 1 < argc) ksig = atoi(argv[++i]) == 1 ? 1 : 3;
-        else if (!strcmp(argv[i], "--orbit") && i + 1 < argc && nown < 16) {
+        else if (AG_ORBITS && !strcmp(argv[i], "--orbit") && i + 1 < argc && nown < 16) {
             if (orbit_job_load(argv[++i], &own[nown], &sites, &site, site_ok, err, sizeof err)) { fprintf(stderr, "astrometria: %s\n", err); return 1; }
             nown++;
         }
@@ -349,7 +393,7 @@ static int cli_asteroids(int argc, char **argv, const Config *cfg) {
                 g_free(path); g_free(esc); g_free(url);
             }
         }
-        if (ell) astfield_apply_jpl_cache(&af, config_jpl_dir(), 30);
+        if (ell && AG_JPL) astfield_apply_jpl_cache(&af, config_jpl_dir(), 30);
         printf("%s\n", f->path);
         printf("  %-28s %6s %9s %9s %7s %6s %5s %s\n", _("objeto"), "V", "x", "y", "\"/min", _("AP"), _("tipo"), _("AR, Dec"));
         for (int k = 0; k < n; k++) {
@@ -362,7 +406,9 @@ static int cli_asteroids(int argc, char **argv, const Config *cfg) {
         }
         if (ell && n) {
             printf(_("  elipses de incertidumbre de %dσ (ejes en \", ángulo de posición del eje mayor):\n"), ksig);
-            printf("  %-28s %-24s %-24s %s\n", _("objeto"), "U (MPCORB)", "CEU (astorb)", _("covarianza (JPL / propia)"));
+            int cov = AG_JPL || AG_ORBITS;   /* sin JPL ni órbitas propias, la columna de la covarianza va vacía */
+            if (cov) printf("  %-28s %-24s %-24s %s\n", _("objeto"), "U (MPCORB)", "CEU (astorb)", _("covarianza (JPL / propia)"));
+            else printf("  %-28s %-24s %s\n", _("objeto"), "U (MPCORB)", "CEU (astorb)");
             for (int k = 0; k < n; k++) {
                 const AstObj *o = &af.o[k];
                 char c[ELL_N][40];
@@ -372,7 +418,8 @@ static int cli_asteroids(int argc, char **argv, const Config *cfg) {
                     else if (m == ELL_U) snprintf(c[m], sizeof c[m], "U%d %.1f×%.1f %3.0f°", o->u, ksig * e->a, ksig * e->b, e->pa);
                     else snprintf(c[m], sizeof c[m], "%.1f×%.1f %3.0f°", ksig * e->a, ksig * e->b, e->pa);
                 }
-                printf("  %-28s %-24s %-24s %s\n", o->name, c[ELL_U], c[ELL_CEU], c[ELL_COV]);
+                if (cov) printf("  %-28s %-24s %-24s %s\n", o->name, c[ELL_U], c[ELL_CEU], c[ELL_COV]);
+                else printf("  %-28s %-24s %s\n", o->name, c[ELL_U], c[ELL_CEU]);
             }
         }
         if (!n) printf(_("  ninguno hasta V %.1f\n"), mag);
@@ -407,7 +454,10 @@ int cli_main(int argc, char **argv) {
     char cfgpath[1024];
     snprintf(cfgpath, sizeof cfgpath, "%s/astrometria/astrometria.ini", g_get_user_config_dir());
     config_load(&cfg, cfgpath);
-    if (mode == 5) return cli_orbit(argc, argv, &cfg);
+    if (mode == 5) {
+        if (!AG_ORBITS) { fprintf(stderr, _("astrometria: la determinación de órbitas (--orbit) no está en esta versión\n")); return 2; }
+        return cli_orbit(argc, argv, &cfg);
+    }
     if (mode == 6) return cli_fix_header(argc, argv, &cfg);
     if (mode == 7) return cli_asteroids(argc, argv, &cfg);
     if (mode == 8) return cli_update_asteroids(argc, argv, &cfg);
