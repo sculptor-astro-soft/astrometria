@@ -22,10 +22,17 @@ endif
 GTKFLAGS = $(shell pkg-config --cflags gtk+-2.0) -DGLIB_DISABLE_DEPRECATION_WARNINGS
 LIBS     = $(shell pkg-config --libs gtk+-2.0) -lm
 
-# make ORBITS=1: con la determinación de órbitas (fuera de la alfa; ver src/version.h). Después de cambiarlo,
-# make clean.
+# Fuera de la alfa (ver src/version.h): make ORBITS=1 (determinación de órbitas), TRACK=1 (seguir el objeto y
+# astrometría sobre la traza), JPL=1 (covarianza de JPL), o FULL=1 para todo. Después de cambiarlo, make clean.
+ifeq ($(FULL),1)
+ORBITS  = 1
+TRACK   = 1
+JPL     = 1
+endif
 ORBITS  ?= 0
-WARN    += -DAG_ORBITS=$(ORBITS)
+TRACK   ?= 0
+JPL     ?= 0
+WARN    += -DAG_ORBITS=$(ORBITS) -DAG_TRACK=$(TRACK) -DAG_JPL=$(JPL)
 
 # FreeBSD y los otros BSD: gettext está en los paquetes (LOCALBASE), no en el sistema
 include tools/sas-bsd.mk

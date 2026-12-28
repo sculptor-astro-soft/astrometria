@@ -68,7 +68,7 @@ static void usage(FILE *o) {
         "  --out ARCHIVO   escribe el informe en un archivo\n\n"
         "  --version, --help\n"), AG_VERSION);
 #else
-    /* la alfa, sin la determinación de órbitas (ver version.h) */
+    /* la alfa, sin la determinación de órbitas ni la covarianza de JPL (ver version.h) */
     fprintf(o,
         _("Astrometria %s — astrometría de imágenes CCD. Sculptor Astro Soft, GPL v3.\n\n"
         "Uso:\n"
@@ -81,7 +81,7 @@ static void usage(FILE *o) {
         "  astrometria --asteroids IMAGEN.fits ...   los asteroides conocidos en el campo de cada imagen (hace falta WCS)\n"
         "  astrometria --update-asteroids          descarga y prepara las órbitas de los asteroides (MPCORB del MPC)\n\n"
         "Opciones de --asteroids: --mag M (magnitud límite V, 19 por omisión),\n"
-        "  --ellipses (las elipses de incertidumbre: U, CEU y covarianza), --sigma 1|3, --jpl (pide la covarianza a JPL).\n"
+        "  --ellipses (las elipses de incertidumbre: U y CEU), --sigma 1|3.\n"
         "Opciones de --update-asteroids: --source mpcorb|nea|astorb, --file F (un archivo ya descargado, también .gz),\n"
         "  --uncertainties (de ese archivo se guardan solo las incertidumbres, para las elipses de la otra fuente).\n\n"
         "Opciones de --fix-header (el sitio, el observador y el equipo salen de la configuración):\n"
@@ -339,7 +339,10 @@ static int cli_asteroids(int argc, char **argv, const Config *cfg) {
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--mag") && i + 1 < argc) mag = atof(argv[++i]);
         else if (!strcmp(argv[i], "--ellipses")) ell = 1;
-        else if (!strcmp(argv[i], "--jpl")) ell = jpl = 1;
+        else if (!strcmp(argv[i], "--jpl")) {
+            if (!AG_JPL) { fprintf(stderr, "%s", _("astrometria: la covarianza de JPL (--jpl) no está en esta versión\n")); return 2; }
+            ell = jpl = 1;
+        }
         else if (!strcmp(argv[i], "--sigma") && i + 1 < argc) ksig = atoi(argv[++i]) == 1 ? 1 : 3;
         else if (AG_ORBITS && !strcmp(argv[i], "--orbit") && i + 1 < argc && nown < 16) {
             if (orbit_job_load(argv[++i], &own[nown], &sites, &site, site_ok, err, sizeof err)) { fprintf(stderr, "astrometria: %s\n", err); return 1; }
@@ -390,7 +393,7 @@ static int cli_asteroids(int argc, char **argv, const Config *cfg) {
                 g_free(path); g_free(esc); g_free(url);
             }
         }
-        if (ell) astfield_apply_jpl_cache(&af, config_jpl_dir(), 30);
+        if (ell && AG_JPL) astfield_apply_jpl_cache(&af, config_jpl_dir(), 30);
         printf("%s\n", f->path);
         printf("  %-28s %6s %9s %9s %7s %6s %5s %s\n", _("objeto"), "V", "x", "y", "\"/min", _("AP"), _("tipo"), _("AR, Dec"));
         for (int k = 0; k < n; k++) {
@@ -403,7 +406,9 @@ static int cli_asteroids(int argc, char **argv, const Config *cfg) {
         }
         if (ell && n) {
             printf(_("  elipses de incertidumbre de %dσ (ejes en \", ángulo de posición del eje mayor):\n"), ksig);
-            printf("  %-28s %-24s %-24s %s\n", _("objeto"), "U (MPCORB)", "CEU (astorb)", _("covarianza (JPL / propia)"));
+            int cov = AG_JPL || AG_ORBITS;   /* sin JPL ni órbitas propias, la columna de la covarianza va vacía */
+            if (cov) printf("  %-28s %-24s %-24s %s\n", _("objeto"), "U (MPCORB)", "CEU (astorb)", _("covarianza (JPL / propia)"));
+            else printf("  %-28s %-24s %s\n", _("objeto"), "U (MPCORB)", "CEU (astorb)");
             for (int k = 0; k < n; k++) {
                 const AstObj *o = &af.o[k];
                 char c[ELL_N][40];
@@ -413,7 +418,8 @@ static int cli_asteroids(int argc, char **argv, const Config *cfg) {
                     else if (m == ELL_U) snprintf(c[m], sizeof c[m], "U%d %.1f×%.1f %3.0f°", o->u, ksig * e->a, ksig * e->b, e->pa);
                     else snprintf(c[m], sizeof c[m], "%.1f×%.1f %3.0f°", ksig * e->a, ksig * e->b, e->pa);
                 }
-                printf("  %-28s %-24s %-24s %s\n", o->name, c[ELL_U], c[ELL_CEU], c[ELL_COV]);
+                if (cov) printf("  %-28s %-24s %-24s %s\n", o->name, c[ELL_U], c[ELL_CEU], c[ELL_COV]);
+                else printf("  %-28s %-24s %s\n", o->name, c[ELL_U], c[ELL_CEU]);
             }
         }
         if (!n) printf(_("  ninguno hasta V %.1f\n"), mag);

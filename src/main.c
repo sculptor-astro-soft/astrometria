@@ -3356,7 +3356,7 @@ static int ast_job_run(Task *t, gpointer ud, char *err, size_t errlen) {
     AstJob *j = ud;
     int n = astfield_search(&j->f, j->db, j->own, j->nown, &j->site, j->site_ok, j->jd, j->ra0, j->dec0, j->rad, j->mag, ast_job_progress, t);
     if (n < 0) { g_snprintf(err, errlen, "%s", _("cancelado")); return -1; }
-    astfield_apply_jpl_cache(&j->f, j->jpl_dir, 30);    /* the covariances already asked of JPL, for a month */
+    if (AG_JPL) astfield_apply_jpl_cache(&j->f, j->jpl_dir, 30);    /* the covariances already asked of JPL, for a month */
     return 0;
 }
 
@@ -3525,9 +3525,11 @@ static void ast_show_info(void) {
         g_string_append_printf(b, _(", AP %.0f°"), e->pa);
         if (m == ELL_COV && hypot(o->cov_de, o->cov_dn) > 0.5) g_string_append_printf(b, _(", centro a %.1f″"), hypot(o->cov_de, o->cov_dn));
     }
-    if (!any) g_string_append(b, _("\n  ninguna (la fuente de las órbitas no las trae: ver Órbitas de asteroides…, o pedir la covarianza a JPL)"));
-    else g_string_append(b, AG_ORBITS ? _("\n  U a trazos, CEU punteada, JPL continua; las propias, en su color. Si es más chica que unos píxeles, una rayita en la dirección de su eje mayor.")
-                                      : _("\n  U a trazos, CEU punteada, JPL continua. Si es más chica que unos píxeles, una rayita en la dirección de su eje mayor."));
+    if (!any) g_string_append(b, AG_JPL ? _("\n  ninguna (la fuente de las órbitas no las trae: ver Órbitas de asteroides…, o pedir la covarianza a JPL)")
+                                        : _("\n  ninguna (la fuente de las órbitas no las trae: ver Órbitas de asteroides…)"));
+    else if (AG_ORBITS) g_string_append(b, _("\n  U a trazos, CEU punteada, JPL continua; las propias, en su color. Si es más chica que unos píxeles, una rayita en la dirección de su eje mayor."));
+    else if (AG_JPL) g_string_append(b, _("\n  U a trazos, CEU punteada, JPL continua. Si es más chica que unos píxeles, una rayita en la dirección de su eje mayor."));
+    else g_string_append(b, _("\n  U a trazos, CEU punteada. Si es más chica que unos píxeles, una rayita en la dirección de su eje mayor."));
     gtk_label_set_text(GTK_LABEL(A.ast_info), b->str);
     g_string_free(b, TRUE);
 }
@@ -4620,6 +4622,11 @@ static void pan(double dx, double dy) {
     rerender();
 }
 
+/* Las acciones que la alfa deja afuera (ver version.h): se ocultan del menú y de la barra. */
+static const struct { const char *name; int on; } ALPHA_OFF[] = {
+    { "Orbit", AG_ORBITS }, { "LoadOrbit", AG_ORBITS }, { "Track", AG_TRACK }, { "Trail", AG_TRACK },
+    { "JplSel", AG_JPL }, { "JplAll", AG_JPL }, { "EllCov", AG_JPL }, { NULL, 0 } };
+
 static gboolean on_key(GtkWidget *w, GdkEventKey *e, gpointer d) {
     (void)w; (void)d;
     if (e->state & (GDK_CONTROL_MASK | GDK_MOD1_MASK)) return FALSE;   /* accelerators */
@@ -4643,12 +4650,12 @@ static gboolean on_key(GtkWidget *w, GdkEventKey *e, gpointer d) {
     case GDK_r: case GDK_R: activate("Reduce"); return TRUE;
     case GDK_a: case GDK_A: toggle("Align"); return TRUE;
     case GDK_m: case GDK_M: toggle("Measure"); return TRUE;
-    case GDK_t: case GDK_T: toggle("Trail"); return TRUE;
-    case GDK_f: case GDK_F: activate("Track"); return TRUE;
+    case GDK_t: case GDK_T: if (!AG_TRACK) return FALSE; toggle("Trail"); return TRUE;
+    case GDK_f: case GDK_F: if (!AG_TRACK) return FALSE; activate("Track"); return TRUE;
     case GDK_c: case GDK_C: toggle("Catalog"); return TRUE;
     case GDK_k: case GDK_K: toggle("ShowAst"); return TRUE;
     case GDK_i: case GDK_I: activate("Identify"); return TRUE;
-    case GDK_j: case GDK_J: activate("JplSel"); return TRUE;
+    case GDK_j: case GDK_J: if (!AG_JPL) return FALSE; activate("JplSel"); return TRUE;
     case GDK_s: case GDK_S: toggle("Stars"); return TRUE;
     case GDK_h: case GDK_H: activate("Auto"); return TRUE;
     case GDK_b: case GDK_B: toggle("Blink"); return TRUE;
@@ -4686,11 +4693,15 @@ static void act_keys(GtkAction *a, gpointer d) {
         { "C", N_("Mostrar u ocultar el catálogo") },
         { "A", N_("Alinear la serie con esta imagen (y quitar el alineado)") },
         { "M", N_("Medir: clic sobre el objeto en cada imagen") }, { N_("Mayús+clic"), N_("Medir sin activar el modo") },
+#if AG_TRACK
         { "F", N_("Seguir el objeto marcado en las demás imágenes de la serie") },
         { "T", N_("Astrometría sobre la traza: arrastrar del comienzo al final de la traza") },
+#endif
         { "K", AG_ORBITS ? N_("Mostrar los asteroides conocidos del campo y las órbitas propias") : N_("Mostrar los asteroides conocidos del campo") },
         { "I", N_("Identificar los objetos medidos con los asteroides conocidos") },
+#if AG_JPL
         { "J", N_("Pedir a JPL la covarianza del asteroide elegido (su elipse de incertidumbre)") },
+#endif
         { "Ctrl+M", N_("Reporte al MPC") },
 #if AG_ORBITS
         { "Ctrl+B", N_("Órbita (Väisälä o mínimos cuadrados) y efemérides") },
@@ -5874,7 +5885,7 @@ static GtkWidget *build_right(void) {
             GtkWidget *el = gtk_label_new(_("Elipses:"));
             gtk_widget_modify_font(el, sf);
             gtk_box_pack_start(GTK_BOX(eb), el, FALSE, FALSE, 0);
-            for (int k = 0; k < 3; k++) {
+            for (int k = 0; k < (AG_JPL ? 3 : 2); k++) {
                 GtkWidget *cb = gtk_check_button_new_with_label(k == 2 ? _(lb[k]) : lb[k]);
                 A.ell_cb[k] = cb;
                 gtk_activatable_set_use_action_appearance(GTK_ACTIVATABLE(cb), FALSE);
@@ -5883,12 +5894,14 @@ static GtkWidget *build_right(void) {
                 if (child) gtk_widget_modify_font(child, sf);
                 gtk_box_pack_start(GTK_BOX(eb), cb, FALSE, FALSE, 0);
             }
-            GtkWidget *jb = gtk_button_new_with_label("JPL");
-            GtkWidget *jc = gtk_bin_get_child(GTK_BIN(jb));
-            if (jc) gtk_widget_modify_font(jc, sf);
-            gtk_widget_set_tooltip_text(jb, _("Pedir a JPL la covarianza del asteroide elegido (J)"));
-            g_signal_connect(jb, "clicked", G_CALLBACK(act_jpl_sel), NULL);
-            gtk_box_pack_end(GTK_BOX(eb), jb, FALSE, FALSE, 0);
+            if (AG_JPL) {
+                GtkWidget *jb = gtk_button_new_with_label("JPL");
+                GtkWidget *jc = gtk_bin_get_child(GTK_BIN(jb));
+                if (jc) gtk_widget_modify_font(jc, sf);
+                gtk_widget_set_tooltip_text(jb, _("Pedir a JPL la covarianza del asteroide elegido (J)"));
+                g_signal_connect(jb, "clicked", G_CALLBACK(act_jpl_sel), NULL);
+                gtk_box_pack_end(GTK_BOX(eb), jb, FALSE, FALSE, 0);
+            }
             pango_font_description_free(sf);
             gtk_box_pack_start(GTK_BOX(ab), eb, FALSE, FALSE, 0);
         }
@@ -5947,6 +5960,7 @@ static void build_window(void) {
     gtk_action_group_add_radio_actions(A.actions, ELLSIG, G_N_ELEMENTS(ELLSIG), A.cfg.ell_sigma == 1 ? 0 : 1, G_CALLBACK(on_ell_sigma), NULL);
     {   /* the ellipses chosen last time (their handler only sets the bits back) */
         int m = A.cfg.ell_show;
+        if (!AG_JPL) m &= ~4;
         gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(gtk_action_group_get_action(A.actions, "EllU")), (m & 1) != 0);
         gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(gtk_action_group_get_action(A.actions, "EllCEU")), (m & 2) != 0);
         gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(gtk_action_group_get_action(A.actions, "EllCov")), (m & 4) != 0);
@@ -5966,13 +5980,12 @@ static void build_window(void) {
     gtk_action_set_short_label(gtk_action_group_get_action(A.actions, "Measure"), _("Medir"));
     gtk_action_set_short_label(gtk_action_group_get_action(A.actions, "Report"), _("Reporte"));
     gtk_action_set_short_label(gtk_action_group_get_action(A.actions, "Orbit"), _("Órbita"));
-    if (!AG_ORBITS) {               /* la determinación de órbitas queda para más adelante (ver version.h) */
-        static const char *const off[] = { "Orbit", "LoadOrbit" };
-        for (int k = 0; k < 2; k++) {
-            GtkAction *x = gtk_action_group_get_action(A.actions, off[k]);
-            gtk_action_set_visible(x, FALSE);
-            gtk_action_set_sensitive(x, FALSE);
-        }
+    for (int k = 0; ALPHA_OFF[k].name; k++) if (!ALPHA_OFF[k].on) {   /* fuera de la alfa (ver version.h) */
+        GtkAction *x = gtk_action_group_get_action(A.actions, ALPHA_OFF[k].name);
+        gtk_action_set_visible(x, FALSE);
+        gtk_action_set_sensitive(x, FALSE);
+    }
+    if (!AG_ORBITS) {
         gtk_action_set_tooltip(gtk_action_group_get_action(A.actions, "Identify"),
             _("Comparar lo medido con los asteroides conocidos: posición, movimiento y brillo (I)"));
         gtk_action_set_tooltip(gtk_action_group_get_action(A.actions, "AstCatalog"),
@@ -6167,14 +6180,11 @@ int main(int argc, char **argv) {
     build_window();
     splash_close();
     gtk_widget_show_all(A.win);
-    if (!AG_ORBITS) {               /* show_all vuelve a mostrar el menú y el botón de una acción oculta */
-        static const char *const off[] = { "Orbit", "LoadOrbit" };
-        for (int k = 0; k < 2; k++)
-            for (GSList *p = gtk_action_get_proxies(gtk_action_group_get_action(A.actions, off[k])); p; p = p->next) {
-                gtk_widget_set_no_show_all(GTK_WIDGET(p->data), TRUE);
-                gtk_widget_hide(GTK_WIDGET(p->data));
-            }
-    }
+    for (int k = 0; ALPHA_OFF[k].name; k++) if (!ALPHA_OFF[k].on)   /* show_all vuelve a mostrar sus menús y botones */
+        for (GSList *p = gtk_action_get_proxies(gtk_action_group_get_action(A.actions, ALPHA_OFF[k].name)); p; p = p->next) {
+            gtk_widget_set_no_show_all(GTK_WIDGET(p->data), TRUE);
+            gtk_widget_hide(GTK_WIDGET(p->data));
+        }
     say(_("Astrometria %s — abrí una serie de imágenes FITS con Ctrl+O"), AG_VERSION);
     /* reports to the MPC on the command line go to the orbit; the rest are images */
     A.orb_files = g_ptr_array_new_with_free_func(g_free); A.orb_use_meas = 1;
