@@ -303,20 +303,21 @@ nocturna, aspecto clásico Unix y una tecla para cada cosa (F1 las lista).
 
 | Sistema | Cómo |
 |---|---|
-| **Windows** 7, 8, 8.1, 10 y 11 | [**Bajar el instalador**](https://sculptor-astro.net/escritorio/astrometria.html) y abrirlo ([más abajo](#windows-7-8-81-10-y-11-desde-la-010)) |
+| **Windows** 7, 8, 8.1, 10 y 11 | el instalador, desde [el sitio](https://sculptor-astro.net/escritorio/astrometria.html) ([más abajo](#windows-7-8-81-10-y-11-desde-la-010)) |
 | **GNU/Linux**: Slackware, Debian, Ubuntu, Fedora… | [con la suite](#con-la-suite) (`./install.sh astrometria`) o [compilando](#gnulinux) |
 | **BSD**: FreeBSD (y GhostBSD), NetBSD | [con la suite](#con-la-suite) o [compilando con `gmake`](#bsd) |
 
 ### Windows 7, 8, 8.1, 10 y 11 (desde la 0.10)
 
-El instalador y la versión portable para **Windows 7 en adelante** (7, 8, 8.1, 10 y 11, de 32 bits; anda también en
-los de 64) se consiguen en la [página de Astrometria](https://sculptor-astro.net/escritorio/astrometria.html), junto
-con el instalador de toda la suite. Instala en `Archivos de programa\Sculptor Observatorium\Astrometria`, con acceso
-en el menú Inicio (carpeta «Sculptor Observatorium»), y se desinstala desde **Agregar o quitar programas**. Trae todo
-lo que hace falta (GTK 2, las fuentes y las traducciones): no hay que instalar nada más. Como no está firmado, Windows
-puede avisar al abrir el instalador: «Más información» → «Ejecutar de todas formas».
+Para **Windows 7 en adelante** (7, 8, 8.1, 10 y 11) hay un instalador de 32 bits, que funciona también en los de
+64. Se obtiene desde [el sitio de Sculptor Astro](https://sculptor-astro.net/escritorio/astrometria.html), solo o
+junto con las demás apps de la suite. Instala en «Archivos de programa\Sculptor Observatorium\Astrometria», con
+acceso en la carpeta «Sculptor Observatorium» del menú Inicio, y se desinstala desde «Agregar o quitar programas».
+Trae todo lo que hace falta: GTK, las fuentes y `curl` para las descargas. La configuración y las órbitas quedan en
+`%LOCALAPPDATA%\astrometria`; al desinstalar, Windows pregunta si también se borran (por omisión se conservan).
 
-Para compilar la versión de Windows desde Linux, ver `windows/README.md` en
+El código para armarlo está en este repositorio, como el resto del programa: el Makefile y el script del instalador
+(NSIS). Para compilar la versión de Windows desde Linux, ver `windows/README.md` en
 [Sculptor Observatorium](https://github.com/sculptor-astro-soft/observatorium).
 
 ### Con la suite
