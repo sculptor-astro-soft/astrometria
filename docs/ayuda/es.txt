@@ -1,0 +1,57 @@
+# Guía de uso de Astrometria
+
+## Descripción general
+
+Astrometria mide la posición de asteroides y cometas en imágenes propias y prepara el reporte para el Minor Planet Center. El procedimiento completo consta de cinco pasos: abrir la serie de imágenes, reducir la placa contra el catálogo Gaia, alinear y examinar la serie, medir el objeto en cada imagen y generar el reporte.
+
+## Preparación
+
+En **Preferencias** deben indicarse el código de observatorio del Minor Planet Center, o en su defecto las coordenadas del sitio, y los datos del observador que figuran en el reporte. Para trabajar sin conexión se utilizan los paquetes de estrellas de Uranographia.
+
+## Apertura de las imágenes
+
+**Archivo → Abrir imágenes** (`Ctrl+O`) abre una o varias imágenes FITS de la misma serie. `Espacio` o `AvPág` pasan a la imagen siguiente, y `Retroceso` o `RePág` a la anterior.
+
+Si a las imágenes les faltan datos en la cabecera, como la hora de la toma, el sitio o la escala, **Imagen → Sanear las cabeceras** los completa. El programa nunca modifica los píxeles de la imagen.
+
+## Detección de estrellas y reducción de la placa
+
+**Imagen → Detectar estrellas** (`D`) localiza y mide las estrellas de la imagen; `Ctrl+D` lo hace en toda la serie. `S` muestra u oculta las estrellas detectadas.
+
+**Imagen → Reducir la placa** (`R`) compara las estrellas detectadas con el catálogo Gaia y establece la correspondencia entre cada píxel y su posición en el cielo; `Ctrl+R` reduce toda la serie. Si la cabecera no indica hacia dónde apuntaba el telescopio, el centro aproximado del campo se indica en **Imagen → Centro aproximado**. `C` muestra u oculta las estrellas del catálogo sobre la imagen.
+
+## Alineado y blink
+
+`A` alinea la serie con la imagen actual. `B` recorre la serie en forma de blink, lo que permite reconocer los objetos que se desplazan entre una imagen y otra; la velocidad se elige junto al botón correspondiente, y `B` o `Esc` detienen el recorrido.
+
+## Medición del objeto
+
+`M` activa el modo de medición: en cada imagen se hace clic sobre el objeto y el programa determina su posición con precisión inferior al píxel. `Mayús` y clic mide sin activar el modo.
+
+## Asteroides conocidos e identificación
+
+`K` muestra los asteroides conocidos en el campo, con la dirección de su movimiento y la incertidumbre de su posición. Las órbitas utilizadas se actualizan en **Asteroides → Órbitas de asteroides**. **Asteroides → Identificar los objetos medidos** (`I`) compara las mediciones con esos asteroides e indica a cuál corresponden.
+
+## Reporte al Minor Planet Center
+
+**Imagen → Reporte al MPC** (`Ctrl+M`) genera el reporte con las mediciones en el formato del Minor Planet Center y lo revisa antes de su envío: advierte sobre datos faltantes, horas inconsistentes o mediciones dudosas.
+
+## Exportación
+
+**Archivo → Exportar estrellas** (`Ctrl+E`) guarda las estrellas detectadas en formato CSV y **Exportar la vista** guarda la imagen actual en PNG.
+
+## Visualización
+
+`+`, `−` y la rueda del mouse modifican la ampliación, `0` muestra la imagen completa y `1` la escala 1:1. Las flechas o el arrastre con el mouse desplazan la imagen. `H` ajusta los niveles automáticamente, `X` invierte la imagen en sentido este-oeste, `Y` de arriba abajo, `[` y `]` la giran 90 grados y `N` coloca el norte arriba y el este a la izquierda. `V` o `F12` activan la visión nocturna y `P` o `F11` la pantalla completa.
+
+## Teclas
+
+La tecla `F1` muestra la lista completa de teclas.
+
+## Ubicación de los archivos
+
+La configuración y los datos descargados se guardan en la carpeta del usuario: en GNU/Linux y BSD, en `~/.local/share/astrometria`; en Windows, en `%LOCALAPPDATA%\astrometria`. Las imágenes permanecen en su ubicación original.
+
+## Comunicación de errores
+
+El programa se encuentra en versión alfa. Los errores o resultados anómalos pueden comunicarse a info@sculptor-astro.net o en el repositorio de GitHub, con una descripción del problema y, de ser posible, las imágenes que lo produjeron.

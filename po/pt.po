@@ -5678,3 +5678,9 @@ msgstr "não se encontrou curl nem wget: %s"
 
 #~ msgid "Las imágenes"
 #~ msgstr "As imagens"
+
+msgid "_Guía de uso"
+msgstr "_Guia de uso"
+
+msgid "Guía de uso"
+msgstr "Guia de uso"

@@ -1,0 +1,57 @@
+# Guide d’utilisation de Astrometria
+
+## Présentation
+
+Astrometria mesure la position des astéroïdes et des comètes sur vos propres images et prépare le rapport destiné au Minor Planet Center. La méthode complète comporte cinq étapes : ouvrir la série d’images, réduire la plaque à l’aide du catalogue Gaia, aligner et examiner la série, mesurer l’objet sur chaque image et produire le rapport.
+
+## Préparation
+
+Dans **Préférences**, on indique le code d’observatoire du Minor Planet Center ou, à défaut, les coordonnées du site, ainsi que les données de l’observateur qui figurent dans le rapport. Pour travailler hors ligne, on utilise les paquets d’étoiles de Uranographia.
+
+## Ouverture des images
+
+**Fichier → Ouvrir des images** (`Ctrl+O`) ouvre une ou plusieurs images FITS de la même série. `Espace` ou `Page suiv.` passent à l’image suivante, et `Retour arrière` ou `Page préc.` à la précédente.
+
+Si les en-têtes des images sont incomplets, par exemple sans l’heure de la pose, le site ou l’échelle, **Image → Assainir les en-têtes** les complète. Le programme ne modifie jamais les pixels de l’image.
+
+## Détection des étoiles et réduction de la plaque
+
+**Image → Détecter les étoiles** (`D`) repère et mesure les étoiles de l’image ; `Ctrl+D` le fait pour toute la série. `S` affiche ou masque les étoiles détectées.
+
+**Image → Réduire la plaque** (`R`) apparie les étoiles détectées avec le catalogue Gaia et établit la correspondance entre chaque pixel et sa position sur le ciel ; `Ctrl+R` réduit toute la série. Si l’en-tête n’indique pas la direction de pointage du télescope, le centre approximatif du champ s’indique dans **Image → Centre approximatif**. `C` affiche ou masque les étoiles du catalogue sur l’image.
+
+## Alignement et clignotement
+
+`A` aligne la série sur l’image courante. `B` fait défiler la série en clignotement, ce qui permet de reconnaître les objets qui se déplacent d’une image à l’autre ; la vitesse se choisit à côté du bouton correspondant, et `B` ou `Échap` arrêtent le défilement.
+
+## Mesure de l’objet
+
+`M` active le mode de mesure : sur chaque image, on clique sur l’objet et le programme détermine sa position avec une précision inférieure au pixel. `Maj` et clic mesure sans activer le mode.
+
+## Astéroïdes connus et identification
+
+`K` affiche les astéroïdes connus du champ, avec la direction de leur mouvement et l’incertitude de leur position. Les orbites utilisées se mettent à jour dans **Astéroïdes → Orbites d’astéroïdes**. **Astéroïdes → Identifier les objets mesurés** (`I`) compare les mesures avec ces astéroïdes et indique celui auquel elles correspondent.
+
+## Rapport au Minor Planet Center
+
+**Image → Rapport au MPC** (`Ctrl+M`) produit le rapport des mesures au format du Minor Planet Center et le vérifie avant l’envoi : il signale les données manquantes, les heures incohérentes ou les mesures douteuses.
+
+## Exportation
+
+**Fichier → Exporter les étoiles** (`Ctrl+E`) enregistre les étoiles détectées au format CSV, et **Exporter la vue** enregistre l’image courante en PNG.
+
+## Affichage
+
+`+`, `−` et la molette de la souris modifient le grossissement, `0` montre l’image entière et `1` l’échelle 1:1. Les flèches ou le glisser de la souris déplacent l’image. `H` règle les niveaux automatiquement, `X` inverse l’image d’est en ouest, `Y` de haut en bas, `[` et `]` la tournent de 90 degrés et `N` place le nord en haut et l’est à gauche. `V` ou `F12` activent la vision nocturne et `P` ou `F11` le plein écran.
+
+## Touches
+
+La touche `F1` affiche la liste complète des touches.
+
+## Emplacement des fichiers
+
+La configuration et les données téléchargées sont enregistrées dans le dossier de l’utilisateur : sous GNU/Linux et BSD, dans `~/.local/share/astrometria` ; sous Windows, dans `%LOCALAPPDATA%\astrometria`. Les images restent à leur emplacement d’origine.
+
+## Signalement des problèmes
+
+Le programme est en version alpha. Les erreurs ou résultats anormaux peuvent être signalés à info@sculptor-astro.net ou dans le dépôt GitHub, avec une description du problème et, si possible, les images en cause.
