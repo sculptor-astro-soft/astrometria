@@ -51,7 +51,7 @@ APP  = astrometria
 
 all: $(APP) $(MO)
 
-APPOBJ = src/tasks.o src/astfield.o src/hdrfixui.o src/frame.o src/config.o src/reduce.o src/report.o src/repcheck.o src/obsparse.o src/orbreport.o src/platelog.o src/cli.o src/splash.o src/i18n.o src/app_icon.o src/about.o src/sculptor_icons.o src/main.o
+APPOBJ = src/tasks.o src/astfield.o src/hdrfixui.o src/frame.o src/config.o src/reduce.o src/report.o src/repcheck.o src/obsparse.o src/orbreport.o src/platelog.o src/cli.o src/splash.o src/i18n.o src/app_icon.o src/about.o src/help.o src/sculptor_icons.o src/main.o
 
 $(APP): $(CORE) $(APPOBJ)
 	$(CC) $(LDFLAGS) $(SAS_CPPFLAGS) -o $@ $^ $(LIBS)
@@ -79,7 +79,7 @@ src/report.o: src/report.c src/*.h core/*.h
 src/cli.o src/config.o src/reduce.o src/obsparse.o src/orbreport.o src/repcheck.o src/astfield.o: src/%.o: src/%.c src/*.h core/*.h
 	$(CC) $(CFLAGS) $(WARN) $(GTKFLAGS) -c -o $@ $<
 
-src/tasks.o src/hdrfixui.o src/splash.o src/i18n.o src/app_icon.o src/about.o src/sculptor_icons.o: src/%.o: src/%.c src/*.h
+src/tasks.o src/hdrfixui.o src/splash.o src/i18n.o src/app_icon.o src/about.o src/help.o src/sculptor_icons.o: src/%.o: src/%.c src/*.h
 	$(CC) $(CFLAGS) $(WARN) $(GTKFLAGS) -c -o $@ $<
 
 src/main.o: src/main.c src/*.h core/*.h
@@ -237,6 +237,12 @@ $(WB)/core/%.o: core/%.c core/*.h
 $(WB)/core/erfa/%.o: core/erfa/%.c core/erfa/erfa_epv00.h
 	@mkdir -p $(dir $@)
 	$(WCC) $(WCFLAGS) -w -c -o $@ $<
+
+# La guía de uso (docs/ayuda/*.txt) va dentro del programa: ver src/help.h.
+src/help_text.h: docs/ayuda/*.txt tools/make_help.sh
+	sh tools/make_help.sh src/help_text.h
+
+src/main.o $(WB)/src/main.o: src/help_text.h
 
 $(WB)/src/%.o: src/%.c src/*.h core/*.h
 	@mkdir -p $(dir $@)

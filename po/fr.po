@@ -5739,3 +5739,9 @@ msgstr "ni curl ni wget trouvés : %s"
 
 #~ msgid "Las imágenes"
 #~ msgstr "Les images"
+
+msgid "_Guía de uso"
+msgstr "_Guide d’utilisation"
+
+msgid "Guía de uso"
+msgstr "Guide d’utilisation"

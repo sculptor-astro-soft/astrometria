@@ -4733,6 +4733,10 @@ static void act_keys(GtkAction *a, gpointer d) {
     gtk_widget_destroy(dlg);
 }
 
+/* La guía de uso: docs/ayuda/<idioma>.txt, metida en el programa por tools/make_help.sh. */
+#include "help_text.h"
+static void act_guide(GtkAction *a, gpointer d) { (void)a; (void)d; help_show(GTK_WINDOW(A.win), HELP_DOCS); }
+
 static void act_about(GtkAction *a, gpointer d) {
     (void)a; (void)d;
     const AboutText t = { "astrometria", "Astrometria", AG_VERSION,
@@ -5267,7 +5271,8 @@ static const GtkActionEntry ACTIONS[] = {
     { "Prefs", GTK_STOCK_PREFERENCES, N_("Pre_ferencias…"), NULL, NULL, G_CALLBACK(act_prefs) },
     { "HelpMenu", NULL, N_("Ay_uda"), NULL, NULL, NULL },
     { "SpeedMenu", NULL, N_("_Velocidad del blink"), NULL, NULL, NULL },
-    { "Keys", GTK_STOCK_HELP, N_("_Teclas…"), "F1", N_("Todas las teclas"), G_CALLBACK(act_keys) },
+    { "Guide", GTK_STOCK_HELP, N_("_Guía de uso"), NULL, NULL, G_CALLBACK(act_guide) },
+    { "Keys", NULL, N_("_Teclas…"), "F1", N_("Todas las teclas"), G_CALLBACK(act_keys) },
     { "About", GTK_STOCK_ABOUT, N_("_Acerca de…"), NULL, NULL, G_CALLBACK(act_about) },
 };
 
@@ -5324,7 +5329,7 @@ static const char *UI =
     "   <menuitem action='Night'/><menuitem action='Full'/>"
     "   <menu action='ThemeMenu'><menuitem action='ThemeSystem'/><menuitem action='ThemeClassic'/></menu><separator/>"
     "   <menuitem action='Prefs'/></menu>"
-    "  <menu action='HelpMenu'><menuitem action='Keys'/><menuitem action='About'/></menu>"
+    "  <menu action='HelpMenu'><menuitem action='Guide'/><menuitem action='Keys'/><menuitem action='About'/></menu>"
     " </menubar>"
     " <toolbar name='Tools'>"
     "  <toolitem action='Open'/><separator/>"

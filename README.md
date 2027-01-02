@@ -299,6 +299,10 @@ Serie de imágenes FITS ordenada por hora, lector FITS propio y desconfiado, vis
 estrellas con filtro adaptado y centroide por ajuste gaussiano, cabecera, tres renglones de información, visión
 nocturna, aspecto clásico Unix y una tecla para cada cosa (F1 las lista).
 
+### Guía de uso
+En el menú Ayuda, en los cuatro idiomas. El texto está en `docs/ayuda/` y entra en el programa al compilar
+(`tools/make_help.sh`).
+
 ## Instalar
 
 | Sistema | Cómo |
